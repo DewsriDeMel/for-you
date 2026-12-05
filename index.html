@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Little Question 💖</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --rose:#ff4d8d; --rose-deep:#c2185b; --berry:#7a1646; --blush:#ffe3ee; --petal:#ffc1d9; --white:#fff;
+  --script:"Dancing Script","Brush Script MT",cursive;
+  --sans:"Quicksand","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{
+  font-family:var(--sans); color:var(--berry); overflow:hidden;
+  background:radial-gradient(circle at 20% 15%,#ffd6e7 0,transparent 45%),
+             radial-gradient(circle at 85% 85%,#ff9fc4 0,transparent 50%),
+             linear-gradient(135deg,#ffe3ee,#ffb3d1);
+  display:flex;align-items:center;justify-content:center;padding:16px;
+}
+.hearts{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.hearts span{position:absolute;bottom:-40px;opacity:.55;animation:float linear infinite}
+@keyframes float{to{transform:translateY(-110vh) rotate(25deg);opacity:0}}
+.card{
+  position:relative;z-index:1;width:min(560px,100%);text-align:center;
+  background:rgba(255,255,255,.72);backdrop-filter:blur(8px);
+  border:2px solid rgba(255,255,255,.9);border-radius:28px;
+  padding:44px 28px 40px;box-shadow:0 20px 60px rgba(194,24,91,.25);
+  animation:pop .45s ease;
+}
+@keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+.emoji{font-size:54px;display:block;margin-bottom:8px;animation:beat 1.4s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+h1{font-family:var(--script);font-size:clamp(34px,7vw,50px);line-height:1.15;color:var(--rose-deep);margin-bottom:28px}
+p.sub{font-size:17px;margin:-14px 0 24px}
+.row{display:flex;gap:18px;justify-content:center;align-items:center;min-height:56px;flex-wrap:wrap}
+button,.btn{
+  font-family:var(--sans);font-weight:700;font-size:18px;border:0;cursor:pointer;
+  border-radius:999px;padding:14px 38px;transition:transform .15s,box-shadow .15s;
+}
+.yes{background:linear-gradient(135deg,#ff4d8d,#e0145f);color:#fff;box-shadow:0 8px 20px rgba(224,20,95,.4)}
+.yes:hover{transform:scale(1.07)}
+.no{background:#fff;color:var(--rose-deep);border:2px solid var(--petal);transition:left .35s ease,top .35s ease}
+button:focus-visible,input:focus-visible{outline:3px solid var(--berry);outline-offset:3px}
+.options{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px}
+.opt{
+  background:#fff;border:2px solid var(--petal);border-radius:16px;padding:12px 8px;
+  font-weight:600;font-size:16px;color:var(--berry);cursor:pointer;transition:all .15s;
+}
+.opt:hover{border-color:var(--rose)}
+.opt.on{background:var(--rose);border-color:var(--rose);color:#fff;transform:scale(1.04)}
+.field{
+  width:100%;font:600 17px var(--sans);padding:13px 16px;border-radius:14px;
+  border:2px solid var(--petal);background:#fff;color:var(--berry);margin-bottom:18px;text-align:center;
+}
+.field:disabled{background:var(--blush);color:var(--rose-deep);cursor:not-allowed;opacity:1}
+label.lbl{display:block;font-weight:700;margin-bottom:8px}
+.hide{display:none}
+.next:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.invite{border:3px dashed var(--rose);border-radius:20px;padding:24px 16px;background:#fff8fb;margin-top:6px}
+.invite .big{font-family:var(--script);font-size:34px;color:var(--rose-deep);margin-bottom:12px}
+.invite .line{font-size:19px;margin:6px 0}
+.invite b{color:var(--rose-deep)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="hearts" id="hearts" aria-hidden="true"></div>
+<main class="card" id="card" aria-live="polite"></main>
+
+<script>
+/* ===== Easy settings ===== */
+const DATE_VALUE = "2026-12-06";            // change here if needed (YYYY-MM-DD)
+const PLACES = ["Pizza Hut","Dominos","KFC","Wilddish","Wilddore","Wendy’s","Dinemore","Other"];
+const QUESTIONS = [
+  {e:"💌", q:"Will you take me out?"},
+  {e:"🌹", q:"Are you sure we’re going tomorrow?"},
+  {e:"💖", q:"Are you really going because of love?"},
+  {e:"🥰", q:"Do you love me a lot?"}
+];
+
+const card = document.getElementById("card");
+const answers = {place:""};
+let step = 0;
+
+/* floating hearts background */
+(function(){
+  const box = document.getElementById("hearts"), icons = ["💗","💖","💕","🌸","💓"];
+  for(let i=0;i<22;i++){
+    const s = document.createElement("span");
+    s.textContent = icons[i % icons.length];
+    s.style.left = Math.random()*100+"%";
+    s.style.fontSize = (14+Math.random()*26)+"px";
+    s.style.animationDuration = (9+Math.random()*12)+"s";
+    s.style.animationDelay = (-Math.random()*20)+"s";
+    box.appendChild(s);
+  }
+})();
+
+function render(){
+  card.style.animation = "none"; void card.offsetWidth; card.style.animation = "";
+  if(step < QUESTIONS.length) return renderQuestion(QUESTIONS[step]);
+  if(step === QUESTIONS.length) return renderPlace();
+  if(step === QUESTIONS.length+1) return renderDate();
+  renderInvite();
+}
+
+function renderQuestion(item){
+  card.innerHTML = `
+    <span class="emoji">${item.e}</span>
+    <h1>${item.q}</h1>
+    <div class="row">
+      <button class="yes" id="yes">Yes</button>
+      <button class="no" id="no">No</button>
+    </div>`;
+  document.getElementById("yes").onclick = () => { step++; render(); };
+  setupDodge(document.getElementById("no"));
+}
+
+/* The "No" button always runs away */
+function setupDodge(btn){
+  let moved = false;
+  function dodge(e){
+    if(e){ e.preventDefault(); e.stopPropagation(); }
+    const r = btn.getBoundingClientRect();
+    if(!moved){
+      btn.style.position = "fixed"; btn.style.left = r.left+"px"; btn.style.top = r.top+"px";
+      btn.style.zIndex = 5; moved = true;
+      void btn.offsetWidth;
+    }
+    const pad = 12, w = btn.offsetWidth, h = btn.offsetHeight;
+    const yes = document.getElementById("yes").getBoundingClientRect();
+    let x, y, tries = 0;
+    do{
+      x = pad + Math.random()*(innerWidth - w - pad*2);
+      y = pad + Math.random()*(innerHeight - h - pad*2);
+      tries++;
+    } while(tries < 20 && x < yes.right+10 && x+w > yes.left-10 && y < yes.bottom+10 && y+h > yes.top-10);
+    btn.style.left = x+"px"; btn.style.top = y+"px";
+  }
+  ["pointerenter","mouseover","touchstart","click","focus"].forEach(ev =>
+    btn.addEventListener(ev, dodge, {passive:false}));
+}
+
+function renderPlace(){
+  card.innerHTML = `
+    <span class="emoji">🍽️</span>
+    <h1>Where are we going?</h1>
+    <div class="options" id="opts">
+      ${PLACES.map(p => `<button type="button" class="opt" data-p="${p}">${p}</button>`).join("")}
+    </div>
+    <div id="otherWrap" class="hide">
+      <input class="field" id="other" type="text" placeholder="Tell me your favourite place 💕" maxlength="80">
+    </div>
+    <button class="yes next" id="next" disabled>Next</button>`;
+  const next = document.getElementById("next"), other = document.getElementById("other"),
+        wrap = document.getElementById("otherWrap");
+  function validate(){
+    const p = answers.place;
+    next.disabled = !p || (p === "Other" && !other.value.trim());
+  }
+  document.getElementById("opts").onclick = e => {
+    const b = e.target.closest(".opt"); if(!b) return;
+    document.querySelectorAll(".opt").forEach(o => o.classList.remove("on"));
+    b.classList.add("on"); answers.place = b.dataset.p;
+    wrap.classList.toggle("hide", answers.place !== "Other");
+    if(answers.place === "Other") other.focus();
+    validate();
+  };
+  other.oninput = validate;
+  next.onclick = () => {
+    if(answers.place === "Other") answers.place = other.value.trim();
+    step++; render();
+  };
+}
+
+function renderDate(){
+  card.innerHTML = `
+    <span class="emoji">📅</span>
+    <h1>When?</h1>
+    <label class="lbl" for="d">Our date</label>
+    <input class="field" id="d" type="date" value="${DATE_VALUE}" disabled>
+    <button class="yes next" id="go">Confirm 💕</button>`;
+  document.getElementById("go").onclick = () => { step++; render(); };
+}
+
+function renderInvite(){
+  const pretty = new Date(DATE_VALUE+"T00:00:00").toLocaleDateString("en-GB",
+    {weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  card.innerHTML = `
+    <span class="emoji">🎉</span>
+    <h1>Congratulations!</h1>
+    <p class="sub">You successfully dated your lover 💖</p>
+    <div class="invite">
+      <div class="big">You’re Invited ❤️</div>
+      <p class="line">📍 Where: <b></b></p>
+      <p class="line">📅 When: <b>${pretty}</b></p>
+      <p class="line">💕 Why: because of love</p>
+    </div>`;
+  card.querySelector(".invite b").textContent = answers.place;   // safe text insert
+  burst();
+}
+
+function burst(){
+  const icons = ["💖","💗","🌹","💕","✨"];
+  for(let i=0;i<40;i++){
+    const s = document.createElement("span");
+    s.textContent = icons[i % icons.length];
+    s.style.cssText = `position:fixed;left:${Math.random()*100}vw;top:-30px;font-size:${18+Math.random()*22}px;
+      z-index:9;pointer-events:none;transition:transform ${3+Math.random()*3}s ease-in,opacity ${3+Math.random()*3}s`;
+    document.body.appendChild(s);
+    requestAnimationFrame(() => { s.style.transform = `translateY(110vh) rotate(${Math.random()*360}deg)`; s.style.opacity = 0; });
+    setTimeout(() => s.remove(), 6500);
+  }
+}
+
+render();
+</script>
+</body>
+</html>
